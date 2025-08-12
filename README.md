@@ -1,4 +1,4 @@
-# 🧠 Custom Tokenizer - GenAI with JavaScript 1.0
+# 🧠 Custom Tokenizer
 
 A **custom tokenizer** built in **Next.js** with **Tailwind CSS**, implementing **Greedy Longest-Match tokenization** that learns vocabulary from text, supports **ENCODE / DECODE**, and handles **special tokens**.
 
