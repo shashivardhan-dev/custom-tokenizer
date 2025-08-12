@@ -1,103 +1,156 @@
-import Image from "next/image";
+"use client";
+import { useEffect, useState, useCallback } from "react";
+import "./globals.css";
 
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const [text, setText] = useState("Hello world! My name is shashi");
+  const [ids, setIds] = useState<number[]>([]);
+  const [decoded, setDecoded] = useState("");
+  const [vocabSize, setVocabSize] = useState(0);
+  const [dark, setDark] = useState(false);
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
+  useEffect(() => {
+    fetch("/api/vocab")
+      .then((r) => r.json())
+      .then((a) => setVocabSize(a.length))
+      .catch(() => {});
+  }, []);
+
+  const handleEncode = useCallback(async () => {
+    try {
+      const res = await fetch("/api/encode", {
+        method: "POST",
+        body: JSON.stringify({ text }),
+      });
+      const data = await res.json();
+      if (data.ids) setIds(data.ids);
+    } catch (err) {
+      console.error(err);
+    }
+  }, [text]);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      handleEncode();
+    }, 350);
+    return () => clearTimeout(t);
+  }, [handleEncode]);
+
+  async function handleDecode() {
+    try {
+      const res = await fetch("/api/decode", {
+        method: "POST",
+        body: JSON.stringify({ ids }),
+      });
+      const data = await res.json();
+      setDecoded(data.text ?? "");
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  function copyIds() {
+    navigator.clipboard?.writeText(JSON.stringify(ids));
+    alert("Copied token IDs to clipboard");
+  }
+
+  function pasteIdsToDecode() {
+    const raw = prompt(
+      "Paste token ids as JSON array (e.g. [4,5,6])",
+      JSON.stringify(ids)
+    );
+    if (!raw) return;
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) setIds(parsed);
+      else alert("Not an array");
+    } catch (e) {
+      alert(`Invalid JSON: ${e}`);
+    }
+  }
+
+  return (
+      <main className="min-h-screen bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-gray-100 p-6">
+        <header className="flex items-center justify-between max-w-5xl mx-auto pb-4 border-b border-gray-300 dark:border-gray-700">
+          <h1 className="text-3xl font-bold tracking-tight">
+            Prebuilt Tokenizer — Demo
+          </h1>
+          <div className="flex items-center gap-4">
+            <div className="text-sm">
+              Vocab size:{" "}
+              <strong className="font-semibold">{vocabSize}</strong>
+            </div>
+          </div>
+        </header>
+
+        <section className="max-w-5xl mx-auto mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="bg-white dark:bg-gray-800 p-4 rounded-xl shadow-md">
+            <label className="block font-semibold mb-2">Input Text</label>
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              className="w-full h-40 p-3 border border-gray-300 dark:border-gray-700 rounded-lg bg-transparent focus:ring-2 focus:ring-purple-500 outline-none resize-none"
             />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
+            <div className="flex gap-2 mt-3">
+              <button
+                onClick={() => handleEncode()}
+                className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition"
+              >
+                Encode
+              </button>
+            </div>
+          </div>
+
+          <div className="bg-white dark:bg-gray-800 p-4 rounded-xl shadow-md">
+            <label className="block font-semibold mb-2">Token IDs</label>
+            <pre className="p-3 h-40 overflow-auto bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg text-sm">
+              {JSON.stringify(ids)}
+            </pre>
+            <div className="flex flex-wrap gap-2 mt-3">
+              <button
+                onClick={copyIds}
+                className="px-4 py-2 bg-gray-200 dark:bg-gray-700 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition"
+              >
+                Copy IDs
+              </button>
+              <button
+                onClick={pasteIdsToDecode}
+                className="px-4 py-2 bg-gray-200 dark:bg-gray-700 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition"
+              >
+                Paste IDs to Edit
+              </button>
+              <button
+                onClick={handleDecode}
+                className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition"
+              >
+                Decode
+              </button>
+            </div>
+            <div className="mt-4">
+              <label className="block font-semibold mb-1">Decoded text</label>
+              <div className="p-3 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg min-h-[48px]">
+                {decoded}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="max-w-5xl mx-auto mt-8 bg-white dark:bg-gray-800 p-4 rounded-xl shadow-sm">
+          <h3 className="font-semibold mb-2">How it works</h3>
+          <ol className="list-decimal ml-6 space-y-1">
+            <li>Server loads a predefined vocab (public/vocab.json).</li>
+            <li>
+              Tokenization uses a greedy longest-match — prefer full words then
+              chars.
+            </li>
+            <li>No training needed; app is deterministic and fast.</li>
+          </ol>
+        </section>
+
+        <footer className="max-w-5xl mx-auto mt-8 text-sm text-gray-500 dark:text-gray-400 text-center">
+          Built for demo — modify public/vocab.json to customize tokens.
+        </footer>
       </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+  
   );
 }
