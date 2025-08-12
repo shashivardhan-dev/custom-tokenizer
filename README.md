@@ -22,7 +22,7 @@ Deployed on **Vercel** for live demo access.
 ---
 
 ## 🖥 Live Demo
-[Live Deployment](https://your-vercel-deployment-url.vercel.app)
+[Live Deployment](https://custom-tokenizer-phi.vercel.app)
 
 ---
 
