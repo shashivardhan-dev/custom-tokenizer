@@ -7,7 +7,7 @@ export default function Home() {
   const [ids, setIds] = useState<number[]>([]);
   const [decoded, setDecoded] = useState("");
   const [vocabSize, setVocabSize] = useState(0);
-  const [dark, setDark] = useState(false);
+
 
   useEffect(() => {
     fetch("/api/vocab")
@@ -21,6 +21,7 @@ export default function Home() {
       const res = await fetch("/api/encode", {
         method: "POST",
         body: JSON.stringify({ text }),
+        headers: { "Content-Type": "application/json" },
       });
       const data = await res.json();
       if (data.ids) setIds(data.ids);
@@ -41,6 +42,7 @@ export default function Home() {
       const res = await fetch("/api/decode", {
         method: "POST",
         body: JSON.stringify({ ids }),
+        headers: { "Content-Type": "application/json" },
       });
       const data = await res.json();
       setDecoded(data.text ?? "");

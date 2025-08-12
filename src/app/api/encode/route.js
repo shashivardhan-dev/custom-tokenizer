@@ -6,7 +6,7 @@ export async function POST(req) {
     const body = await req.json();
     const text = body?.text ?? "";
     const tokenizer = new GreedyTokenizer({ vocabPath: path.join(process.cwd(), "public", "vocab.json") });
-    const ids = tokenizer.encode(text, { addSOS, addEOS });
+    const ids = tokenizer.encode(text);
     return new Response(JSON.stringify({ ids }), { status: 200 });
   } catch (err) {
     return new Response(JSON.stringify({ error: String(err) }), { status: 500 });
